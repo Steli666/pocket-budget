@@ -1,0 +1,52 @@
+# Безплатно изграждане на APK в GitHub Actions.
+# При всяко качване на код в main се прави нов APK и се слага в
+# издание "latest", така че линкът за сваляне остава един и същ:
+#   https://github.com/<потребител>/<хранилище>/releases/download/latest/pocket-budget.apk
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install Flet
+        run: pip install "flet[all]==1.1.4" "flet-cli==1.1.4"
+
+      - name: Build APK
+        env:
+          PYTHONIOENCODING: utf-8
+        run: flet build apk --yes --verbose
+
+      - name: Pick the arm64 APK (Galaxy S25)
+        run: |
+          APK=$(find build -name "*arm64-v8a*.apk" | head -1)
+          [ -z "$APK" ] && APK=$(find build -name "*.apk" | head -1)
+          echo "Found: $APK"
+          cp "$APK" pocket-budget.apk
+
+      - name: Publish to release "latest"
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: Джобен бюджет (последна версия)
+          body: Свали pocket-budget.apk на телефона и го отвори, за да инсталираш.
+          files: pocket-budget.apk
+          make_latest: true

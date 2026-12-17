@@ -1,0 +1,8 @@
+.venv/
+.idea/
+__pycache__/
+build/
+*.db
+*.db-shm
+*.db-wal
+*.zip

@@ -1,0 +1,31 @@
+[project]
+name = "pocket-budget"
+version = "1.2.0"
+description = "Джобен бюджет – лични финанси"
+requires-python = ">=3.10"
+dependencies = [
+    "flet==1.1.4",
+    "flet-charts==1.1.4",   # кръговата графика
+    "flet-camera==1.1.4",   # снимане на бележки
+]
+
+[dependency-groups]
+dev = [
+    "flet-cli==1.1.4",
+    "flet-desktop==1.1.4",
+]
+
+[tool.flet]
+org = "com.pocketbudget"
+product = "Джобен бюджет"
+company = "Pocket Budget"
+
+[tool.flet.app]
+path = "src"
+
+[tool.flet.android]
+split_per_abi = true   # по-малък APK; за Galaxy S25 ползвай файла с arm64-v8a
+
+[tool.flet.android.permission]
+"android.permission.INTERNET" = true
+"android.permission.CAMERA" = true
