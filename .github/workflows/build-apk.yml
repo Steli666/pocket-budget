@@ -33,7 +33,14 @@ jobs:
       - name: Build APK
         env:
           PYTHONIOENCODING: utf-8
-        run: flet build apk --yes --verbose
+        # Maven Central понякога връща 429 (твърде много заявки) - опитваме до 3 пъти.
+        run: |
+          for i in 1 2 3; do
+            flet build apk --yes --verbose && exit 0
+            echo "Build attempt $i failed, retrying in 60s..."
+            sleep 60
+          done
+          exit 1
 
       - name: Pick the arm64 APK (Galaxy S25)
         run: |
