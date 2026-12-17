@@ -9,7 +9,7 @@
 
 Ключът се въвежда В ПРИЛОЖЕНИЕТО (бутон 🔑 горе) и се пази само в базата на телефона,
 никога в кода. Поддържани ключове:
-- Google Gemini (започва с "AIza") – безплатен от https://aistudio.google.com/apikey
+- Google Gemini ("AIza..." или "AQ....") – безплатен от https://aistudio.google.com/apikey
 - Pollinations ("pk_..." / "sk_...") – от https://enter.pollinations.ai
 """
 
@@ -25,7 +25,14 @@ AI_API_KEY = ""  # попълва се от настройките в прило
 POLLINATIONS_URL = "https://gen.pollinations.ai/v1/chat/completions"
 GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
 # Pollinations имена на модели -> Gemini модели (безплатни в Google AI Studio)
-GEMINI_MODELS = {"openai": "gemini-flash-latest", "openai-fast": "gemini-flash-lite-latest"}
+# Lite е ~10 пъти по-бърз (бележка за ~6 сек.) и чете бележките също толкова добре.
+GEMINI_MODELS = {"openai": "gemini-flash-lite-latest", "openai-fast": "gemini-flash-lite-latest"}
+
+try:  # ключ, вграден при изграждането на APK (от GitHub secret); файлът не е в хранилището
+    from ai_key import BUILT_IN_KEY
+except ImportError:
+    BUILT_IN_KEY = ""
+
 AI_TIMEOUT = 8  # секунди
 
 HABIT_DAYS = 30  # за какъв период гледаме навиците
@@ -307,12 +314,14 @@ def _worst_group(profile):
 # ---------------------------------------------------------------------------
 
 def is_gemini_key(key):
-    return (key or "").startswith("AIza")
+    """Pollinations ключовете започват с pk_/sk_; всичко друго (AIza..., AQ....) е Google Gemini."""
+    return bool(key) and not key.startswith(("pk_", "sk_"))
 
 
 def set_api_key(key):
+    """Ключът от настройките има предимство; ако е празен, ползваме вградения."""
     global AI_API_KEY
-    AI_API_KEY = (key or "").strip()
+    AI_API_KEY = (key or "").strip() or BUILT_IN_KEY
 
 
 def ai_chat(messages, model="openai-fast", timeout=AI_TIMEOUT):

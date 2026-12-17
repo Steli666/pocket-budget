@@ -30,6 +30,11 @@ jobs:
       - name: Install Flet
         run: pip install "flet[all]==1.1.4" "flet-cli==1.1.4"
 
+      - name: Built-in AI key (from repository secret, never committed)
+        env:
+          GEMINI_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python -c "import os; open('src/ai_key.py','w').write('BUILT_IN_KEY = %r\n' % os.environ.get('GEMINI_KEY','').strip())"
+
       - name: Build APK
         env:
           PYTHONIOENCODING: utf-8

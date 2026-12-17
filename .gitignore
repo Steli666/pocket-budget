@@ -6,3 +6,4 @@ build/
 *.db-shm
 *.db-wal
 *.zip
+src/ai_key.py

@@ -226,7 +226,7 @@ class App:
 
     # ---------- AI ключ ----------
     def edit_api_key(self, e=None):
-        field = ft.TextField(label="AI ключ", value=advisor.AI_API_KEY, password=True,
+        field = ft.TextField(label="AI ключ", value=self.db.get_setting("ai_key") or "", password=True,
                              can_reveal_password=True, autofocus=True)
 
         def save(e):
@@ -234,7 +234,8 @@ class App:
             self.db.set_setting("ai_key", key)
             advisor.set_api_key(key)
             self.page.pop_dialog()
-            self.snack("✅ Ключът е запазен." if key else "Ключът е изтрит. Ползвам само офлайн съвети.")
+            self.snack("✅ Ключът е запазен." if key else
+                       ("Ползвам вградения ключ." if advisor.AI_API_KEY else "Ключът е изтрит. Ползвам само офлайн съвети."))
 
         field.on_submit = save
         self.page.show_dialog(
@@ -242,7 +243,9 @@ class App:
                 title=ft.Text("🔑 Безплатен AI ключ"),
                 content=ft.Column(
                     [
-                        ft.Text("Нужен е за сканиране на бележки и за по-умни съвети."),
+                        ft.Text("Приложението вече има вграден ключ. Тук можеш да сложиш свой, "
+                                "ако вграденият спре да работи." if advisor.BUILT_IN_KEY else
+                                "Нужен е за сканиране на бележки и за по-умни съвети."),
                         ft.Text("1. Отвори Google AI Studio и влез с Google акаунта си.\n"
                                 "2. Натисни „Create API key“ и го копирай.\n"
                                 "3. Постави го тук и натисни „Запази“."),
