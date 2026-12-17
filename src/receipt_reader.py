@@ -3,7 +3,7 @@
 Снимката се праща към AI, който връща магазина, продуктите с цените и общата сума.
 След това потребителят проверява резултата в приложението, преди да се запише.
 
-Изисква AI_API_KEY в advisor.py. Без ключ (или без интернет) сканирането не работи,
+Изисква AI ключ (бутон 🔑 в приложението). Без ключ (или без интернет) сканирането не работи,
 но ръчното въвеждане продължава да работи нормално.
 """
 
@@ -66,7 +66,7 @@ def parse_receipt_json(data):
 def read_receipt(image_bytes, mime="image/jpeg"):
     """Бавна операция (интернет): викай я извън UI нишката."""
     if not advisor.AI_API_KEY:
-        raise ReceiptError("За сканиране на бележки трябва AI ключ (AI_API_KEY в advisor.py).")
+        raise ReceiptError("За сканиране на бележки трябва безплатен AI ключ. Натисни 🔑 горе вдясно.")
     image_url = f"data:{mime};base64," + base64.b64encode(image_bytes).decode("ascii")
     data = advisor.ai_chat(
         [{"role": "user", "content": [
@@ -77,5 +77,5 @@ def read_receipt(image_bytes, mime="image/jpeg"):
         timeout=VISION_TIMEOUT,
     )
     if data is None:
-        raise ReceiptError("Не успях да се свържа с AI. Провери интернета и опитай пак.")
+        raise ReceiptError("AI не отговори. Провери интернета и ключа (🔑) и опитай пак след минута.")
     return parse_receipt_json(data)

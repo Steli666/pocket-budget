@@ -152,6 +152,7 @@ class App:
         self.page = page
         self.db = Database()
         advisor.fix_other_categories(self.db)  # стари записи в „Други“ (напр. суши, таблет)
+        advisor.set_api_key(self.db.get_setting("ai_key"))  # AI ключът се пази само на телефона
 
         # ---------- тема (светла/тъмна), запазва се в базата ----------
         page.title = "Джобен бюджет"
@@ -164,6 +165,8 @@ class App:
         page.window.height = 832
         self.theme_btn = ft.IconButton(icon=self.theme_icon(), tooltip="Светла / тъмна тема",
                                        on_click=self.toggle_theme)
+        self.key_btn = ft.IconButton(icon=ft.Icons.KEY, tooltip="AI ключ (за бележки и съвети)",
+                                     on_click=self.edit_api_key)
 
         # ---------- обобщение ----------
         self.balance = ft.Text(size=22, weight=ft.FontWeight.BOLD)
@@ -200,7 +203,7 @@ class App:
                 ft.Column(
                     [
                         ft.Row([ft.Text("🌙 Джобен бюджет", size=24, weight=ft.FontWeight.BOLD, expand=True),
-                                self.theme_btn]),
+                                self.key_btn, self.theme_btn]),
                         self.summary_card,
                         *self.views,
                     ],
@@ -220,6 +223,41 @@ class App:
         self.db.set_setting("theme", "dark" if dark else "light")
         self.theme_btn.icon = self.theme_icon()
         self.page.update()
+
+    # ---------- AI ключ ----------
+    def edit_api_key(self, e=None):
+        field = ft.TextField(label="AI ключ", value=advisor.AI_API_KEY, password=True,
+                             can_reveal_password=True, autofocus=True)
+
+        def save(e):
+            key = (field.value or "").strip()
+            self.db.set_setting("ai_key", key)
+            advisor.set_api_key(key)
+            self.page.pop_dialog()
+            self.snack("✅ Ключът е запазен." if key else "Ключът е изтрит. Ползвам само офлайн съвети.")
+
+        field.on_submit = save
+        self.page.show_dialog(
+            ft.AlertDialog(
+                title=ft.Text("🔑 Безплатен AI ключ"),
+                content=ft.Column(
+                    [
+                        ft.Text("Нужен е за сканиране на бележки и за по-умни съвети."),
+                        ft.Text("1. Отвори Google AI Studio и влез с Google акаунта си.\n"
+                                "2. Натисни „Create API key“ и го копирай.\n"
+                                "3. Постави го тук и натисни „Запази“."),
+                        ft.TextButton("Отвори Google AI Studio", icon=ft.Icons.OPEN_IN_NEW,
+                                      url="https://aistudio.google.com/apikey"),
+                        field,
+                        muted("Безплатно е, без карта. Ключът се пази само на този телефон."),
+                    ],
+                    tight=True,
+                    spacing=10,
+                ),
+                actions=[ft.TextButton("Отказ", on_click=lambda e: self.page.pop_dialog()),
+                         ft.TextButton("Запази", on_click=save)],
+            )
+        )
 
     # ---------- навигация ----------
     def show(self, view):

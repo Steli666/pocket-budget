@@ -4,10 +4,13 @@
 тази група за последните 30 дни, какъв дял от дохода е това и дали е над
 здравословната норма (напр. „Харчиш твърде много за ненужна техника“).
 
-1. Ако има API ключ за Pollinations (AI_API_KEY), питаме AI модела (с картина на навиците).
+1. Ако има AI ключ, питаме AI модела (с картина на навиците).
 2. Ако няма ключ, няма интернет или AI-то отговори грешно -> локални правила (работят офлайн).
 
-Ключ се взима от https://enter.pollinations.ai и се слага в AI_API_KEY по-долу.
+Ключът се въвежда В ПРИЛОЖЕНИЕТО (бутон 🔑 горе) и се пази само в базата на телефона,
+никога в кода. Поддържани ключове:
+- Google Gemini (започва с "AIza") – безплатен от https://aistudio.google.com/apikey
+- Pollinations ("pk_..." / "sk_...") – от https://enter.pollinations.ai
 """
 
 import json
@@ -17,8 +20,12 @@ from datetime import datetime, timedelta
 
 from storage import CATEGORIES, EXPENSE, EXPENSE_CATEGORY_KEYS, INCOME
 
-AI_API_KEY = ""  # напр. "pk_..." от enter.pollinations.ai; празно = само локални правила
-AI_URL = "https://gen.pollinations.ai/v1/chat/completions"
+AI_API_KEY = ""  # попълва се от настройките в приложението; празно = само локални правила
+
+POLLINATIONS_URL = "https://gen.pollinations.ai/v1/chat/completions"
+GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
+# Pollinations имена на модели -> Gemini модели (безплатни в Google AI Studio)
+GEMINI_MODELS = {"openai": "gemini-flash-latest", "openai-fast": "gemini-flash-lite-latest"}
 AI_TIMEOUT = 8  # секунди
 
 HABIT_DAYS = 30  # за какъв период гледаме навиците
@@ -299,13 +306,26 @@ def _worst_group(profile):
 # AI
 # ---------------------------------------------------------------------------
 
+def is_gemini_key(key):
+    return (key or "").startswith("AIza")
+
+
+def set_api_key(key):
+    global AI_API_KEY
+    AI_API_KEY = (key or "").strip()
+
+
 def ai_chat(messages, model="openai-fast", timeout=AI_TIMEOUT):
     """Праща съобщения към AI и връща речника от JSON отговора, или None при проблем."""
     if not AI_API_KEY:
         return None
+    if is_gemini_key(AI_API_KEY):
+        url, model = GEMINI_URL, GEMINI_MODELS.get(model, "gemini-flash-latest")
+    else:
+        url = POLLINATIONS_URL
     body = {"model": model, "response_format": {"type": "json_object"}, "messages": messages}
     req = urllib.request.Request(
-        AI_URL,
+        url,
         data=json.dumps(body).encode("utf-8"),
         headers={"Content-Type": "application/json", "Authorization": f"Bearer {AI_API_KEY}"},
     )
